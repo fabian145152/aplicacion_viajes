@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
+import '../conexion.dart'; // 🔥 IMPORTAMOS LA CONEXIÓN GLOBAL (Ajusta la ruta si es necesario)
 
 class ViajeService {
   final String viajesUrl;
@@ -92,8 +93,9 @@ class ViajeService {
 
   Future<bool> cambiarAEnCurso(int viajeId, String movilId) async {
     try {
-      final url = Uri.parse(
-          'http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/cambiar_a_en_curso.php');
+      // 🔥 Usamos la URL desde conexion.dart
+      final url = Uri.parse(Conexion.cambiarAEnCurso);
+
       final body = jsonEncode({
         'viaje_id': viajeId,
         'movil_id': movilId,

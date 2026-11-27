@@ -7,12 +7,15 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'login.dart';
 import 'services/viaje_service.dart';
-import 'services/ubicacion_services.dart'; // 🔥 Servicio con SQLite
+import 'services/ubicacion_services.dart';
 import 'widgets/viaje_card.dart';
 import 'widgets/viaje_en_curso.dart';
 import 'enums/estado_chofer.dart';
 import 'services/heartbeat_service.dart';
+import 'services/chat_service.dart'; // 🔥 IMPORTAMOS EL SERVICIO DE CHAT
 import 'package:audioplayers/audioplayers.dart';
+import 'conexion.dart';
+import 'chat_screen.dart';
 
 class BotonCoordenadas extends StatefulWidget {
   final String numeroMovil;
@@ -42,13 +45,7 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
   int _cantidadViajesAnterior = 0;
 
   late ViajeService _viajeService;
-  final UbicacionService _ubicacionService = UbicacionService(); // 🔥 NUEVO
-
-  final String _actualizarLoginUrl =
-      "http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/actualizar_login.php";
-
-  final String _actualizarActivoUrl =
-      "http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/actualizar_activo.php";
+  final UbicacionService _ubicacionService = UbicacionService();
 
   void _log(String message) {
     if (kDebugMode) {
@@ -81,13 +78,11 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
     }
   }
 
-  // 🔥 Actualiza estado: le avisa al UbicacionService (él hace todo)
   void actualizarEstado(EstadoChofer nuevoEstado) {
     if (_estadoActual != nuevoEstado) {
       _estadoActual = nuevoEstado;
       _log('🔄 Estado actualizado a: ${_getStatusString(_estadoActual)}');
 
-      // 🔥 El servicio se encarga de obtener GPS, guardar en SQLite y enviar
       _ubicacionService.actualizarEstado(
         _getStatusString(_estadoActual),
         viajeId: _viajeActualId ?? 0,
@@ -97,7 +92,7 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
 
   Future<void> _actualizarEstadoActivo(int activo) async {
     try {
-      final url = Uri.parse(_actualizarActivoUrl);
+      final url = Uri.parse(Conexion.actualizarActivo);
       final body = jsonEncode({
         'movil': widget.numeroMovil,
         'activo': activo,
@@ -112,7 +107,7 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
 
   Future<void> _actualizarEstadoLogin(int logeado) async {
     try {
-      final url = Uri.parse(_actualizarLoginUrl);
+      final url = Uri.parse(Conexion.actualizarLogin);
       final body = jsonEncode({
         'movil': widget.numeroMovil,
         'logeado': logeado,
@@ -140,16 +135,11 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
     WidgetsBinding.instance.addObserver(this);
 
     _viajeService = ViajeService(
-      viajesUrl:
-          'http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/obtener_viajes_pendientes.php',
-      asignarUrl:
-          'http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/asignar_viaje.php',
-      serverUrl:
-          'http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/recibir.php',
+      viajesUrl: Conexion.obtenerViajesPendientes,
+      asignarUrl: Conexion.asignarViaje,
+      serverUrl: Conexion.recibirUbicacion,
     );
 
-    // 🔥 Iniciar el servicio de ubicación con SQLite
-    // (esto normalmente ya se hizo en login.dart, pero por las dudas)
     if (!_ubicacionService.isRunning) {
       _ubicacionService.iniciar(widget.numeroMovil, widget.nombreChofer);
     }
@@ -166,7 +156,7 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
     _viajesTimer?.cancel();
     _ubicacionService.detener();
     WakelockPlus.disable();
-    _audioPlayer.dispose(); // ← AGREGAR ESTA LÍNEA
+    _audioPlayer.dispose();
     super.dispose();
   }
 
@@ -185,12 +175,14 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
   void _realizarLogout({bool mostrarMensaje = true}) async {
     _viajesTimer?.cancel();
 
-    // 🔥 Detener el servicio (envía estado deslogueado automáticamente)
     _ubicacionService.detener();
 
-    // 🔥 DETENER EL LATIDO (NUEVO)
     HeartbeatService.instancia.detener();
     _log('💓 Latido detenido');
+
+    // 🔥 DETENER EL ESCUCHADOR DE CHAT
+    ChatService().detener();
+    _log('💬 ChatService detenido');
 
     if (_isActive) {
       _viajeActualId = null;
@@ -290,13 +282,9 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
       final viajes =
           await _viajeService.obtenerViajesPendientes(widget.numeroMovil);
 
-      // 🔔 Detectar si llegaron viajes NUEVOS
       final cantidadNueva = viajes.length;
       if (cantidadNueva > _cantidadViajesAnterior &&
           _cantidadViajesAnterior >= 0) {
-        // Es la primera carga? (anterior = 0 y había 0 viajes) → no suena
-        // Si ya había 0 y ahora hay 1+ → suena
-        // Si había 2 y ahora hay 3 → suena
         if (!(_cantidadViajesAnterior == 0 && cantidadNueva == 0)) {
           await _reproducirCampana();
         }
@@ -341,11 +329,9 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
       return;
     }
 
-    // 🔥 Guardamos el ID del viaje actual
     _viajeActualId = idNumerico;
     _log('📌 Viaje actual ID establecido: $_viajeActualId');
 
-    // 🔥 Cambiar estado a ASIGNADO (envía ubicación con viaje_id)
     actualizarEstado(EstadoChofer.asignado);
 
     if (mounted) {
@@ -356,7 +342,6 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
             viaje: viaje,
             numeroMovil: widget.numeroMovil,
             onViajeCancelado: () {
-              // 🔥 Viaje cancelado desde el servidor
               _log('❌ Viaje cancelado desde servidor');
               _viajeActualId = null;
               if (_isActive) {
@@ -372,7 +357,6 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
       );
 
       if (resultado == true) {
-        // 🔥 Viaje finalizado correctamente
         _log('✅ Viaje finalizado correctamente');
         _viajeActualId = null;
         if (_isActive) {
@@ -407,7 +391,6 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
     if (active) {
       await _actualizarEstadoActivo(1);
       _viajeActualId = null;
-      // 🔥 Cambiar a ACTIVO (el servicio envía ubicación automáticamente)
       actualizarEstado(EstadoChofer.activo);
 
       _viajesTimer = Timer.periodic(
@@ -417,7 +400,6 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
       _viajesTimer?.cancel();
       await _actualizarEstadoActivo(0);
       _viajeActualId = null;
-      // 🔥 Cambiar a INACTIVO
       actualizarEstado(EstadoChofer.inactivo);
       if (mounted) setState(() => _viajesPendientes = []);
     }
@@ -499,6 +481,22 @@ class _BotonCoordenadasState extends State<BotonCoordenadas>
         backgroundColor: Colors.blue,
         foregroundColor: Colors.white,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.chat_bubble_outline),
+            tooltip: 'Abrir Chat',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ChatScreen(
+                    miId: int.tryParse(widget.numeroMovil) ?? 0,
+                    otroId: 1,
+                    nombreDestino: 'Central de Despacho',
+                  ),
+                ),
+              );
+            },
+          ),
           IconButton(
               icon: const Icon(Icons.logout), onPressed: _preguntarSalir),
         ],

@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'finalizar_viaje.dart';
 import '../enums/estado_chofer.dart';
+import '../conexion.dart';
 
 class ViajeEnCursoPage extends StatefulWidget {
   final Map<String, dynamic> viaje;
@@ -52,7 +53,6 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
   @override
   void initState() {
     super.initState();
-    // 🔥 Al abrir la pantalla, el viaje está asignado (ASIGNADO)
     widget.onEstadoCambiado(EstadoChofer.asignado);
 
     _calcularRuta();
@@ -70,8 +70,7 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
   Future<void> _verificarEstadoInicial() async {
     try {
       final viajeId = widget.viaje['id'];
-      final url = Uri.parse(
-          'http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/obtener_viaje_estado.php?id=$viajeId');
+      final url = Uri.parse('${Conexion.obtenerViajeEstado}?id=$viajeId');
 
       final response = await http.get(url).timeout(const Duration(seconds: 5));
 
@@ -82,7 +81,6 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
           setState(() {
             _enCurso = estado == 'En Curso';
           });
-          // 🔥 Si ya está en curso, actualizar estado a EN CURSO
           if (_enCurso) {
             widget.onEstadoCambiado(EstadoChofer.enCurso);
           }
@@ -100,8 +98,8 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
 
       try {
         final viajeId = widget.viaje['id'];
-        final url = Uri.parse(
-            'http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/obtener_viaje_estado.php?id=$viajeId');
+        final url = Uri.parse('${Conexion.obtenerViajeEstado}?id=$viajeId');
+
         final response =
             await http.get(url).timeout(const Duration(seconds: 5));
 
@@ -120,7 +118,6 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
                 setState(() {
                   _viajeCancelado = true;
                 });
-                // 🔥 El viaje se desasignó -> notificar y volver a ACTIVO
                 widget.onEstadoCambiado(EstadoChofer.activo);
                 _mostrarMensajeCancelacion();
               }
@@ -217,8 +214,7 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
 
     try {
       final viajeId = widget.viaje['id'];
-      final url = Uri.parse(
-          'http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/cambiar_a_en_curso.php');
+      final url = Uri.parse(Conexion.cambiarAEnCurso);
 
       final body = jsonEncode({
         'viaje_id': viajeId,
@@ -247,7 +243,6 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
           setState(() {
             _enCurso = true;
           });
-          // 🔥 Cambiar estado a EN CURSO
           widget.onEstadoCambiado(EstadoChofer.enCurso);
           return true;
         } else {
@@ -267,8 +262,6 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
       }
     }
   }
-
-  // ❌ ELIMINADA la función _abrirWaze()
 
   Future<void> _abrirGoogleMaps() async {
     final String origen = widget.viaje['direccion_origen']?.toString() ?? '';
@@ -401,6 +394,7 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
       String origenDir = widget.viaje['direccion_origen']?.toString() ?? '';
       String destinoDir = widget.viaje['direccion_destino']?.toString() ?? '';
 
+      // 1. Agregar Origen
       if ((origenLat == null ||
               origenLng == null ||
               origenLat == 0.0 ||
@@ -417,6 +411,24 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
         _puntosRuta.add({'lat': origenLat, 'lng': origenLng});
       }
 
+      // 🔥 2. Agregar Paradas Intermedias (separadas por '|')
+      final puntosPaso = widget.viaje['puntos_paso']?.toString() ?? '';
+      if (puntosPaso.trim().isNotEmpty) {
+        List<String> paradas = puntosPaso.split('|');
+        for (String parada in paradas) {
+          if (parada.trim().isNotEmpty) {
+            final geoParada = await _geocodificar(parada.trim());
+            if (geoParada != null) {
+              _puntosRuta.add({
+                'lat': double.parse(geoParada['lat']),
+                'lng': double.parse(geoParada['lon'])
+              });
+            }
+          }
+        }
+      }
+
+      // 3. Agregar Destino
       if ((destinoLat == null ||
               destinoLng == null ||
               destinoLat == 0.0 ||
@@ -433,9 +445,11 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
         _puntosRuta.add({'lat': destinoLat, 'lng': destinoLng});
       }
 
-      if (_puntosRuta.length == 2) {
+      // 4. Dibujar ruta
+      if (_puntosRuta.length >= 2) {
         _origen = LatLng(_puntosRuta[0]['lat'], _puntosRuta[0]['lng']);
-        _destino = LatLng(_puntosRuta[1]['lat'], _puntosRuta[1]['lng']);
+        _destino = LatLng(_puntosRuta[_puntosRuta.length - 1]['lat'],
+            _puntosRuta[_puntosRuta.length - 1]['lng']);
         await _obtenerRutaDesdeOSRM();
       } else {
         setState(() {
@@ -475,12 +489,12 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
 
   Future<void> _obtenerRutaDesdeOSRM() async {
     try {
-      final origen = _puntosRuta[0];
-      final destino = _puntosRuta[1];
+      // 🔥 Armamos la cadena de coordenadas con TODOS los puntos (origen, paradas, destino)
+      String coordenadasStr =
+          _puntosRuta.map((p) => '${p['lng']},${p['lat']}').join(';');
 
-      final url = Uri.parse('https://router.project-osrm.org/route/v1/driving/'
-          '${origen['lng']},${origen['lat']};${destino['lng']},${destino['lat']}'
-          '?overview=full&geometries=geojson');
+      final url = Uri.parse(
+          'https://router.project-osrm.org/route/v1/driving/$coordenadasStr?overview=full&geometries=geojson');
 
       final response = await http.get(url).timeout(const Duration(seconds: 10));
 
@@ -807,7 +821,6 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  // 🔥 Solo Google Maps (Waze eliminado)
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
@@ -837,7 +850,7 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
 
           const Spacer(),
 
-          // 🔥 Botón principal con lógica de estados
+          // Botón principal con lógica de estados
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: SizedBox(
@@ -848,7 +861,6 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
                     ? null
                     : _enCurso
                         ? () async {
-                            // 🔥 Cierre de viaje -> CERRANDO
                             widget.onEstadoCambiado(EstadoChofer.cerrando);
                             final resultado = await Navigator.push<bool>(
                               context,
@@ -861,16 +873,13 @@ class _ViajeEnCursoPageState extends State<ViajeEnCursoPage> {
                             );
 
                             if (resultado == true) {
-                              // 🔥 Viaje completado -> ACTIVO
                               widget.onEstadoCambiado(EstadoChofer.activo);
                               Navigator.pop(context, true);
                             } else {
-                              // Si no se completó, volver a EN CURSO
                               widget.onEstadoCambiado(EstadoChofer.enCurso);
                             }
                           }
                         : () async {
-                            // 🔥 Pasajero a bordo -> EN CURSO
                             final exito = await _cambiarAEnCurso();
                             if (exito) {
                               ScaffoldMessenger.of(context).showSnackBar(

@@ -7,6 +7,8 @@ import 'dart:async';
 import 'rast_gps.dart';
 import 'services/ubicacion_services.dart';
 import 'services/heartbeat_service.dart';
+import 'conexion.dart'; // 🔥 IMPORTAMOS LA CONEXIÓN GLOBAL
+import 'services/chat_service.dart'; // 🔥 IMPORTAMOS EL SERVICIO DE CHAT
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -22,15 +24,6 @@ class _LoginPageState extends State<LoginPage> {
   bool _isLoading = false;
   bool _obscurePassword = true;
 
-  final List<String> _urlsToTry = [
-    //"http://192.168.0.225/aplicacion_viajes/app_viajes/php/01_mapeo/login.php",
-    "http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/login.php",
-  ];
-
-  final String _actualizarLoginUrl =
-      //"http://192.168.0.225/aplicacion_viajes/app_viajes/php/01_mapeo/actualizar_login.php";
-      "http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/actualizar_login.php";
-
   void _log(String message) {
     if (kDebugMode) {
       print('[Login] $message');
@@ -39,7 +32,8 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _actualizarEstadoLogin(String movil, int logeado) async {
     try {
-      final url = Uri.parse(_actualizarLoginUrl);
+      // 🔥 Usamos la URL desde conexion.dart
+      final url = Uri.parse(Conexion.actualizarLogin);
       final body = jsonEncode({
         'movil': movil,
         'logeado': logeado,
@@ -82,8 +76,8 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      String urlToUse = _urlsToTry[0];
-      final url = Uri.parse(urlToUse);
+      // 🔥 Usamos la URL desde conexion.dart
+      final url = Uri.parse(Conexion.login);
 
       _log('🔄 Conectando a: $url');
       _log('👤 Usuario: $username');
@@ -121,13 +115,16 @@ class _LoginPageState extends State<LoginPage> {
 
             await _actualizarEstadoLogin(movil, 1);
 
-// 🔥 ARRANCAR EL LATIDO (nuevo)
+            // 🔥 ARRANCAR EL LATIDO
             HeartbeatService.instancia.iniciar(int.parse(movil));
             _log('💓 Latido iniciado para móvil $movil');
 
+            // 🔥 ARRANCAR EL ESCUCHADOR DE CHAT EN SEGUNDO PLANO
+            ChatService().iniciar(int.parse(movil));
+
             if (!mounted) return;
 
-            // 🔥 ESTO ES CLAVE:
+            // 🔥 Iniciar servicio de ubicación
             _ubicacionService.iniciar(movil, nombreCompleto);
             _log('🚀 Servicio de ubicación iniciado');
 
@@ -185,7 +182,6 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void dispose() {
     // 🔥 NO detener el servicio acá
-    // (si lo hacemos, se detiene apenas navega a BotonCoordenadas)
     _userController.dispose();
     _passwordController.dispose();
     super.dispose();

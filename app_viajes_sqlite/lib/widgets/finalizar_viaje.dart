@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../conexion.dart'; // 🔥 IMPORTAMOS LA CONEXIÓN GLOBAL
 
 class FinalizarViajePage extends StatefulWidget {
   final Map<String, dynamic> viaje;
@@ -80,14 +81,13 @@ class _FinalizarViajePageState extends State<FinalizarViajePage> {
 
     try {
       final viajeId = widget.viaje['id'];
-      final url = Uri.parse(
-          //'http://192.168.0.225/aplicacion_viajes/app_viajes/php/01_mapeo/finalizar_viaje.php');
-       'http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/finalizar_viaje.php');
 
-      // En finalizar_viaje.dart - ya está enviando movil_id
+      // 🔥 Usamos la URL desde conexion.dart
+      final url = Uri.parse(Conexion.finalizarViaje);
+
       final body = jsonEncode({
         'viaje_id': viajeId,
-        'movil_id': widget.movilId, // ✅ Ya se envía el móvil
+        'movil_id': widget.movilId,
         'km': double.tryParse(km) ?? 0,
         'peajes': double.tryParse(peajes) ?? 0,
         'tiempo_espera': int.tryParse(tiempoEspera) ?? 0,

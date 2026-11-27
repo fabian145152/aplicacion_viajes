@@ -5,7 +5,8 @@ import 'package:http/http.dart' as http;
 class ApiService {
   // ⚠️ Ajustá esta URL a tu servidor
   static const String baseUrl =
-      'http://192.168.0.225/aplicacion_viajes/app_viajes/php/00_administracion/pasajeros_de_calle';
+      //'http://192.168.0.225/aplicacion_viajes/app_viajes/php/00_administracion/pasajeros_de_calle';
+      'http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/00_administracion/pasajeros_de_calle';
 
   /// Registra un pasajero nuevo.
   static Future<Map<String, dynamic>> registrar({

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../database/ubicacion_dao.dart';
 import '../models/ubicacion_model.dart';
+import '../conexion.dart'; // 🔥 IMPORTAMOS LA CONEXIÓN GLOBAL (Ajusta la ruta si es necesario)
 
 class SyncService {
   static final SyncService _instance = SyncService._internal();
@@ -12,9 +13,6 @@ class SyncService {
   final UbicacionDAO _dao = UbicacionDAO();
   Timer? _syncTimer;
   bool _isSyncing = false;
-
-  final String _urlRecibir =
-      "http://181.47.100.96:8081/aplicacion_viajes/app_viajes/php/01_mapeo/recibir.php";
 
   void iniciar() {
     if (_syncTimer != null) return;
@@ -79,7 +77,8 @@ class SyncService {
 
   Future<bool> _enviarAlServidor(UbicacionModel ubicacion) async {
     try {
-      final url = Uri.parse(_urlRecibir);
+      // 🔥 Usamos la URL desde conexion.dart
+      final url = Uri.parse(Conexion.recibirUbicacion);
       final body = jsonEncode(ubicacion.toJson());
 
       final response = await http

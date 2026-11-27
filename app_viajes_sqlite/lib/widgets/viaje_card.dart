@@ -86,8 +86,12 @@ class ViajeCard extends StatelessWidget {
     final obsOperador =
         viaje['obs_operador']?.toString() ?? 'Sin observaciones';
     final obsPasaj = viaje['obs_pasaj']?.toString() ?? 'Sin observaciones';
-    final viajeId =
-        viaje['id']?.toString() ?? '?'; // 🔥 NUEVO: obtener ID del viaje
+    final viajeId = viaje['id']?.toString() ?? '?';
+
+    // 🔥 NUEVO: Parsear puntos de paso para mostrarlos en el modal de info
+    final puntosPasoStr = viaje['puntos_paso']?.toString() ?? '';
+    final tieneParadas = puntosPasoStr.trim().isNotEmpty;
+    final List<String> paradas = tieneParadas ? puntosPasoStr.split('|') : [];
 
     showDialog(
       context: context,
@@ -98,7 +102,7 @@ class ViajeCard extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                '📋 Información del Viaje #$viajeId', // 🔥 AÑADIR NÚMERO DE VIAJE
+                '📋 Información del Viaje #$viajeId',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
@@ -136,6 +140,20 @@ class ViajeCard extends StatelessWidget {
               const SizedBox(height: 8),
               _infoRow('📍 Origen', origen),
               const SizedBox(height: 8),
+              // 🔥 NUEVO: Mostrar paradas en el modal
+              if (tieneParadas) ...[
+                const Text(
+                  '🚏 Paradas intermedias:',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+                const SizedBox(height: 4),
+                ...paradas.map((p) => Padding(
+                      padding: const EdgeInsets.only(left: 16.0, bottom: 4.0),
+                      child: Text('• ${p.trim()}',
+                          style: const TextStyle(fontSize: 14)),
+                    )),
+                const SizedBox(height: 8),
+              ],
               _infoRow('📍 Destino', destino),
               const SizedBox(height: 8),
               _infoRow('📝 Obs. Chofer', obsOperador),
@@ -190,6 +208,11 @@ class ViajeCard extends StatelessWidget {
     } else {
       topText = 'Pasajero eventual - $nombrePasaj';
     }
+
+    // 🔥 NUEVO: Parsear puntos de paso para la tarjeta principal
+    final puntosPasoStr = viaje['puntos_paso']?.toString() ?? '';
+    final tieneParadas = puntosPasoStr.trim().isNotEmpty;
+    final List<String> paradas = tieneParadas ? puntosPasoStr.split('|') : [];
 
     return Card(
       elevation: 3,
@@ -253,6 +276,8 @@ class ViajeCard extends StatelessWidget {
               ),
             const Divider(),
             if (esDiferido && viaje['fecha'] != null) _buildFechaHora(),
+
+            // --- ORIGEN ---
             FutureBuilder<String>(
               future: _calcularDistancia(),
               builder: (context, snapshot) {
@@ -297,6 +322,58 @@ class ViajeCard extends StatelessWidget {
                 );
               },
             ),
+
+            // 🔥 NUEVO: Mostrar paradas intermedias en la tarjeta
+            if (tieneParadas)
+              Padding(
+                padding:
+                    const EdgeInsets.only(left: 26.0, top: 6.0, bottom: 6.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: paradas.map((parada) {
+                    if (parada.trim().isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 4.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.circle,
+                              size: 10, color: Colors.orange),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              parada.trim(),
+                              style: const TextStyle(
+                                  fontSize: 13, color: Colors.orange),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+
+            // --- DESTINO ---
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.location_on, size: 18, color: Colors.red),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    viaje['direccion_destino']?.toString() ?? 'Sin destino',
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w500),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+
             const SizedBox(height: 8),
             _buildInfoRow(Icons.person, nombrePasaj),
             if (viaje['obs_operador'] != null &&

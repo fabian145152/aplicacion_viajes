@@ -399,11 +399,24 @@ $nombre_completo = $row['nom_apellido'] ?? '';
                     <span class="titulo">LISTADO DE VIAJES</span>
                     <span class="link-externo">🔗</span>
                 </a>
+
                 <a href="../php/contaduria/lista_viajes_completa.php" class="tarjeta">
                     <i class="fas fa-file-invoice"></i>
                     <span class="titulo">DETALLE DE VIAJES</span>
                     <span class="link-externo">🔗</span>
                 </a>
+
+                <!-- AQUÍ ESTÁ EL CAMBIO DEL ICONO DEL CHAT -->
+                <a href="../php/00_administracion/chat/index.php" target="_blank" class="tarjeta">
+                    <!-- Usamos fa-comment-dots que es la burbuja de chat redondeada -->
+                    <i class="fa-solid fa-comment-dots"></i>
+                    <span class="titulo">CHAT <span class="badge-nuevo">Nuevo</span></span>
+                    <span class="link-externo">🔗</span>
+                </a>
+
+
+
+
             </div>
 
             <!-- ===== COLUMNA: MONITOREO ===== -->
