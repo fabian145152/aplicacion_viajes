@@ -6,18 +6,18 @@
 // Definir la ruta completa del archivo de configuración
 $config_file = __DIR__ . '/min_diferido_config.php';
 
-// Variables por defecto
-$MIN_DIFERIDO = 60;
-$TIEMPO_AIR = 30;
-
-// Si el archivo existe, cargarlo
+// 1. Intentar cargar la configuración existente
 if (file_exists($config_file)) {
     include_once $config_file;
 }
 
-// Si las variables no se definieron, usar valores por defecto
-if (!isset($MIN_DIFERIDO)) $MIN_DIFERIDO = 60;
-if (!isset($TIEMPO_AIR)) $TIEMPO_AIR = 30;
+// 2. Si no existen las constantes, definirlas con valores por defecto
+if (!defined('MIN_DIFERIDO')) {
+    define('MIN_DIFERIDO', 60);
+}
+if (!defined('TIEMPO_AIR')) {
+    define('TIEMPO_AIR', 30);
+}
 
 // ============================================================
 // PROCESAR GUARDADO DE CONFIGURACIÓN
@@ -28,21 +28,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['guardar_diferido']) && isset($_POST['nuevo_min_diferido'])) {
         $nuevo_valor = (int)$_POST['nuevo_min_diferido'];
         if ($nuevo_valor > 0) {
-            $tiempo_air = isset($TIEMPO_AIR) ? $TIEMPO_AIR : 30;
+            $tiempo_air = defined('TIEMPO_AIR') ? TIEMPO_AIR : 30;
 
-            // Guardamos usando variables
+            // 🔥 GUARDAMOS COMO CONSTANTE (define) PARA QUE EL SISTEMA LO LEA BIEN
             $contenido = "<?php\n";
             $contenido .= "// ============================================================\n";
             $contenido .= "// CONFIGURACIÓN DE TIEMPOS PARA VIAJES DIFERIDOS\n";
             $contenido .= "// Generado automáticamente - " . date('d/m/Y H:i:s') . "\n";
             $contenido .= "// ============================================================\n\n";
-            $contenido .= "\$MIN_DIFERIDO = " . $nuevo_valor . ";\n";
-            $contenido .= "\$TIEMPO_AIR = " . $tiempo_air . ";\n";
+            $contenido .= "define('MIN_DIFERIDO', " . $nuevo_valor . ");\n";
+            $contenido .= "define('TIEMPO_AIR', " . $tiempo_air . ");\n";
             $contenido .= "?>";
 
             if (file_put_contents($config_file, $contenido)) {
-                // Actualizar variables locales
-                $MIN_DIFERIDO = $nuevo_valor;
                 header("Location: " . $_SERVER['PHP_SELF'] . "?guardado=1");
                 exit;
             } else {
@@ -55,19 +53,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['guardar_aire']) && isset($_POST['nuevo_tiempo_aire'])) {
         $nuevo_valor = (int)$_POST['nuevo_tiempo_aire'];
         if ($nuevo_valor > 0) {
-            $min_diferido = isset($MIN_DIFERIDO) ? $MIN_DIFERIDO : 60;
+            $min_diferido = defined('MIN_DIFERIDO') ? MIN_DIFERIDO : 60;
 
+            // 🔥 GUARDAMOS COMO CONSTANTE
             $contenido = "<?php\n";
             $contenido .= "// ============================================================\n";
             $contenido .= "// CONFIGURACIÓN DE TIEMPOS PARA VIAJES DIFERIDOS\n";
             $contenido .= "// Generado automáticamente - " . date('d/m/Y H:i:s') . "\n";
             $contenido .= "// ============================================================\n\n";
-            $contenido .= "\$MIN_DIFERIDO = " . $min_diferido . ";\n";
-            $contenido .= "\$TIEMPO_AIR = " . $nuevo_valor . ";\n";
+            $contenido .= "define('MIN_DIFERIDO', " . $min_diferido . ");\n";
+            $contenido .= "define('TIEMPO_AIR', " . $nuevo_valor . ");\n";
             $contenido .= "?>";
 
             if (file_put_contents($config_file, $contenido)) {
-                $TIEMPO_AIR = $nuevo_valor;
                 header("Location: " . $_SERVER['PHP_SELF'] . "?guardado=1");
                 exit;
             } else {
@@ -80,24 +78,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Mostrar mensaje de éxito si se guardó
 if (isset($_GET['guardado'])) {
     $mensaje = "✅ Configuración guardada correctamente.";
-    // Recargar configuración después de guardar
-    if (file_exists($config_file)) {
-        include_once $config_file;
-        if (isset($MIN_DIFERIDO)) {
-            define('MIN_DIFERIDO', $MIN_DIFERIDO);
-        }
-        if (isset($TIEMPO_AIR)) {
-            define('TIEMPO_AIR', $TIEMPO_AIR);
-        }
-    }
-}
-
-// Asegurar que las constantes estén definidas para el resto del sistema
-if (!defined('MIN_DIFERIDO')) {
-    define('MIN_DIFERIDO', isset($MIN_DIFERIDO) ? $MIN_DIFERIDO : 60);
-}
-if (!defined('TIEMPO_AIR')) {
-    define('TIEMPO_AIR', isset($TIEMPO_AIR) ? $TIEMPO_AIR : 30);
 }
 ?>
 

@@ -128,7 +128,7 @@ $nombre_completo = $row['nom_apellido'] ?? '';
         }
 
         /* ============================================================
-                   TARJETA DENTRO DE COLUMNA
+                   TARJETA DENTRO DE COLUMNA (CON TOOLTIP)
                    ============================================================ */
         .tarjeta {
             background: transparent;
@@ -176,6 +176,49 @@ $nombre_completo = $row['nom_apellido'] ?? '';
 
         .tarjeta:hover .link-externo {
             color: #007bff;
+        }
+
+        /* ============================================================
+                   🔥 NUEVO: TOOLTIP PERSONALIZADO (AYUDA)
+                   ============================================================ */
+        .tooltip-text {
+            visibility: hidden;
+            width: 220px;
+            background-color: #333;
+            color: #fff;
+            text-align: left;
+            border-radius: 6px;
+            padding: 8px 12px;
+            position: absolute;
+            z-index: 100;
+            bottom: 120%;
+            /* Aparece arriba de la tarjeta */
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 12px;
+            font-weight: normal;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            pointer-events: none;
+        }
+
+        /* Flecha del tooltip */
+        .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #333 transparent transparent transparent;
+        }
+
+        /* Mostrar tooltip al hacer hover */
+        .tarjeta:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
         }
 
         /* ============================================================
@@ -332,34 +375,39 @@ $nombre_completo = $row['nom_apellido'] ?? '';
                 <a href="00_administracion/operadores/listado.php" class="tarjeta">
                     <i class="fas fa-users-cog"></i>
                     <span class="titulo">OPERADORES</span>
+                    <!-- 🔥 Agregamos el Tooltip -->
+                    <span class="tooltip-text">Gestionar altas, bajas y modificaciones de operadores del sistema.</span>
                 </a>
 
                 <a href="00_administracion/seteos/min_aire.php" class="tarjeta">
                     <i class="fas fa-clock"></i>
                     <span class="titulo">AJUSTE DIFERIDOS</span>
+                    <span class="tooltip-text">Configurar los tiempos mínimos y de aire para los viajes diferidos.</span>
                 </a>
-
-
 
                 <a href="00_administracion/cuentas_empresas/listado_empresas.php" class="tarjeta">
                     <i class="fas fa-building"></i>
                     <span class="titulo">CREAR CUENTAS CORRIENTES</span>
+                    <span class="tooltip-text">Administrar las cuentas corrientes de empresas y clientes frecuentes.</span>
                 </a>
 
                 <a href="00_administracion/auditoria/listado_auditoria.php" class="tarjeta">
                     <i class="fas fa-clipboard-list"></i>
                     <span class="titulo">AUDITORÍA <span class="badge-nuevo">Nuevo</span></span>
+                    <span class="tooltip-text">Revisar el historial de acciones y cambios realizados en el sistema.</span>
                 </a>
-
 
                 <a href="" class="tarjeta">
                     <i class="fas fa-users-cog"></i>
                     <span class="titulo">RANGOS</span>
+                    <span class="tooltip-text">Pendiente.</span>
+                </a>
 
-                    <a href="" class="tarjeta">
-                        <i class="fas fa-user-shield"></i>
-                        <span class="titulo">APLICACION DE PASAJEROS</span>
-                    </a>
+                <a href="" class="tarjeta">
+                    <i class="fas fa-user-shield"></i>
+                    <span class="titulo">APLICACION DE PASAJEROS</span>
+                    <span class="tooltip-text">Gestionar los accesos y configuraciones de la app para pasajeros.</span>
+                </a>
 
             </div>
 
@@ -370,16 +418,19 @@ $nombre_completo = $row['nom_apellido'] ?? '';
                 <a href="00_administracion/num_mov/lista_de_numeros.php" class="tarjeta">
                     <i class="fas fa-list"></i>
                     <span class="titulo">LISTADO DE MÓVILES</span>
+                    <span class="tooltip-text">Ver y editar el listado completo de unidades de la flota trabajando.</span>
                 </a>
 
                 <a href="00_administracion/trafico/listado.php" class="tarjeta">
                     <i class="fas fa-car-side"></i>
                     <span class="titulo">UNIDADES</span>
+                    <span class="tooltip-text">Control de unidades, patentes y estado técnico de los vehículos.</span>
                 </a>
 
                 <a href="00_administracion/choferes/listado_choferes.php" class="tarjeta">
                     <i class="fas fa-user-tie"></i>
                     <span class="titulo">CHOFERES</span>
+                    <span class="tooltip-text">Gestionar legajos, documentos y datos de contacto de los choferes.</span>
                 </a>
 
             </div>
@@ -392,30 +443,29 @@ $nombre_completo = $row['nom_apellido'] ?? '';
                     <i class="fas fa-plus-circle"></i>
                     <span class="titulo">NUEVOS VIAJES</span>
                     <span class="link-externo">🔗</span>
+                    <span class="tooltip-text">Cargar un nuevo viaje en el sistema para su asignación.</span>
                 </a>
 
                 <a href="00_administracion/despacho_viajes/lista_viajes.php" target="_blank" class="tarjeta">
                     <i class="fas fa-table"></i>
                     <span class="titulo">LISTADO DE VIAJES</span>
                     <span class="link-externo">🔗</span>
+                    <span class="tooltip-text">Ver todos los viajes pendientes, en curso y finalizados.</span>
                 </a>
 
                 <a href="../php/contaduria/lista_viajes_completa.php" class="tarjeta">
                     <i class="fas fa-file-invoice"></i>
                     <span class="titulo">DETALLE DE VIAJES</span>
                     <span class="link-externo">🔗</span>
+                    <span class="tooltip-text">Consultar el detalle contable y completo de los viajes.</span>
                 </a>
 
-                <!-- AQUÍ ESTÁ EL CAMBIO DEL ICONO DEL CHAT -->
                 <a href="../php/00_administracion/chat/index.php" target="_blank" class="tarjeta">
-                    <!-- Usamos fa-comment-dots que es la burbuja de chat redondeada -->
                     <i class="fa-solid fa-comment-dots"></i>
                     <span class="titulo">CHAT <span class="badge-nuevo">Nuevo</span></span>
                     <span class="link-externo">🔗</span>
+                    <span class="tooltip-text">Abrir el panel de mensajería para comunicarse con los móviles en línea.</span>
                 </a>
-
-
-
 
             </div>
 
@@ -427,26 +477,29 @@ $nombre_completo = $row['nom_apellido'] ?? '';
                     <i class="fas fa-map"></i>
                     <span class="titulo">MAPA DE VIAJES</span>
                     <span class="link-externo">🔗</span>
+                    <span class="tooltip-text">Visualizar en tiempo real la ubicación de todos los viajes activos.</span>
                 </a>
 
                 <a href="01_mapeo/ubicaciones_actuales.php" target="_blank" class="tarjeta">
                     <i class="fas fa-location-dot"></i>
                     <span class="titulo">UBICACIONES ACTUALES</span>
                     <span class="link-externo">🔗</span>
+                    <span class="tooltip-text">Ver la última ubicación reportada por cada móvil.</span>
                 </a>
 
                 <a href="00_administracion/despacho_viajes/ver_recorrido_mapa.php" target="_blank" class="tarjeta">
                     <i class="fas fa-route"></i>
                     <span class="titulo">RECORRIDOS</span>
                     <span class="link-externo">🔗</span>
+                    <span class="tooltip-text">Analizar el recorrido histórico realizado por los móviles.</span>
                 </a>
 
                 <a href="01_mapeo/recorridos/ver_rutas.php" target="_blank" class="tarjeta">
                     <i class="fas fa-road"></i>
                     <span class="titulo">RECORRIDOS DE LOS VIAJES</span>
                     <span class="link-externo">🔗</span>
+                    <span class="tooltip-text">Ver el camino trazado por los viajes en el mapa.</span>
                 </a>
-
 
             </div>
 
@@ -458,30 +511,34 @@ $nombre_completo = $row['nom_apellido'] ?? '';
                     <i class="fas fa-database"></i>
                     <span class="titulo">BACKUP</span>
                     <span class="link-externo">🔗</span>
+                    <span class="tooltip-text">Generar y descargar una copia de seguridad de la base de datos.</span>
                 </a>
 
                 <a href="00_administracion/backup/listar_backups.php" class="tarjeta">
                     <i class="fas fa-folder-open"></i>
                     <span class="titulo">VER BACKUPS</span>
                     <span class="link-externo">🔗</span>
-
+                    <span class="tooltip-text">Listar los backups guardados en el servidor y gestionarlos.</span>
                 </a>
 
                 <a href="00_administracion/pasajeros_de_calle/listado_viajes_app.php" class="tarjeta">
                     <i class="fas fa-taxi"></i>
                     <span class="titulo">VIAJES APP</span>
+                    <span class="tooltip-text">Ver los viajes solicitados a través de la aplicación de pasajeros.</span>
                 </a>
 
                 <a href="00_administracion/pasajeros_de_calle/listado.php" target="_blank" class="tarjeta">
                     <i class="fas fa-person-walking"></i>
                     <span class="titulo">PASAJEROS DE CALLE</span>
                     <span class="link-externo">🔗</span>
+                    <span class="tooltip-text">Listar y gestionar viajes de pasajeros que no tienen cuenta corriente.</span>
                 </a>
 
                 <a href="01_mapeo/recibir.php" target="_blank" class="tarjeta">
                     <i class="fas fa-arrow-down"></i>
                     <span class="titulo">RECIBIR</span>
                     <span class="link-externo">🔗</span>
+                    <span class="tooltip-text">Página de recepción de datos GPS enviados por los móviles. Se utiliza para pruebas en el desarrollo</span>
                 </a>
             </div>
 
@@ -492,6 +549,7 @@ $nombre_completo = $row['nom_apellido'] ?? '';
                 <a href="logout.php" class="tarjeta salir">
                     <i class="fas fa-sign-out-alt"></i>
                     <span class="titulo">SALIR</span>
+                    <span class="tooltip-text">Cerrar sesión de forma segura y volver al login.</span>
                 </a>
             </div>
 

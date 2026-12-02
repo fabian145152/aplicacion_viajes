@@ -1,19 +1,83 @@
-// ================= INIT =================
-document.addEventListener("DOMContentLoaded", function () {
+// ================= VARIABLES GLOBALES =================
+let minutosDiferidos = 60; // Valor por defecto
+let map;
+let markers = [];
+let rutas = [];
 
+// ================= CARGAR CONFIGURACIÓN DE MINUTOS =================
+async function cargarMinutosConfig() {
+    try {
+        // 🔥 RUTA RELATIVA: Sube un nivel (de despacho_viajes a 00_administracion) y entra a seteos
+        const res = await fetch('../seteos/obtener_minutos_diferidos.php');
+
+        if (!res.ok) {
+            throw new Error(`HTTP error! status: ${res.status}`);
+        }
+
+        const data = await res.json();
+        if (data && data.minutos) {
+            minutosDiferidos = parseInt(data.minutos);
+            console.log("⚙️ Minutos diferidos cargados desde configuración:", minutosDiferidos);
+        }
+    } catch (e) {
+        console.warn("⚠️ Error al cargar config, usando 60 min por defecto:", e);
+    }
+}
+
+// ================= INIT =================
+document.addEventListener("DOMContentLoaded", async function () {
+    // 1. Cargamos la configuración de minutos
+    await cargarMinutosConfig();
+
+    // 2. Lógica para mostrar/ocultar campos según el estado (por si usás el select)
     const select = document.getElementById("diferido");
     const campos = document.getElementById("campos_diferido");
-
     if (select && campos) {
         function toggleCampos() {
             campos.style.display = (select.value === "Si") ? "block" : "none";
         }
-
         toggleCampos();
         select.addEventListener("change", toggleCampos);
     }
 
     mostrarDatosGuardados();
+
+    // 3. Lógica para actualizar el estado (Pendiente/Diferido) según fecha y hora
+    const fechaInput = document.getElementById('fecha');
+    const horaInput = document.getElementById('hora');
+    const inputEstado = document.getElementById('estado_oculto');
+
+    if (fechaInput && horaInput && inputEstado) {
+        function actualizarEstadoPorFecha() {
+            if (!fechaInput.value || !horaInput.value) return;
+
+            const fechaHoraSeleccionada = new Date(`${fechaInput.value}T${horaInput.value}:00`);
+            const ahora = new Date();
+
+            // Calculamos la diferencia en minutos
+            const diferenciaMinutos = (fechaHoraSeleccionada - ahora) / 1000 / 60;
+
+            // 🔥 LA LÓGICA CORRECTA: Si la diferencia supera el límite, es Diferido
+            if (diferenciaMinutos > minutosDiferidos) {
+                inputEstado.value = 'Diferido';
+                if (document.getElementById('btn_diferido')) document.getElementById('btn_diferido').classList.add('activo-diferido');
+                if (document.getElementById('btn_inmediato')) document.getElementById('btn_inmediato').classList.remove('activo-inmediato');
+            } else {
+                inputEstado.value = 'Pendiente';
+                if (document.getElementById('btn_inmediato')) document.getElementById('btn_inmediato').classList.add('activo-inmediato');
+                if (document.getElementById('btn_diferido')) document.getElementById('btn_diferido').classList.remove('activo-diferido');
+            }
+
+            console.log(`⏱️ Diferencia: ${diferenciaMinutos.toFixed(2)} min. Límite: ${minutosDiferidos} min. Estado: ${inputEstado.value}`);
+        }
+
+        fechaInput.addEventListener('change', actualizarEstadoPorFecha);
+        horaInput.addEventListener('change', actualizarEstadoPorFecha);
+
+        // Ejecutamos por si ya viene con fecha cargada al abrir la página
+        // Usamos un pequeño timeout para asegurar que los elementos del DOM estén listos
+        setTimeout(actualizarEstadoPorFecha, 500);
+    }
 });
 
 // ================= MOSTRAR DATOS GUARDADOS =================
@@ -53,10 +117,6 @@ function contarParadas(input) {
 }
 
 // ================= MAPA =================
-let map;
-let markers = [];
-let rutas = [];
-
 function limpiarMapa() {
     markers.forEach(m => map.removeLayer(m));
     rutas.forEach(r => map.removeLayer(r));
@@ -95,8 +155,6 @@ async function geocodificar(direccion) {
             const encodedQuery = encodeURIComponent(query);
             const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedQuery}&limit=1&countrycodes=ar&accept-language=es`;
 
-            console.log("🔍 Geocodificando:", query);
-
             const res = await fetch(url, {
                 headers: {
                     'Accept-Language': 'es',
@@ -107,10 +165,8 @@ async function geocodificar(direccion) {
             if (!res.ok) continue;
 
             const data = await res.json();
-            console.log("📥 Respuesta:", data);
 
             if (data && data.length > 0) {
-                console.log("✅ Encontrado:", data[0].display_name);
                 return data[0];
             }
         } catch (error) {
@@ -183,7 +239,7 @@ function initMap(lat, lon) {
     }
 }
 
-// ================= VER RECORRIDO COMPLETO (ORIGEN + PARADAS + DESTINO) =================
+// ================= VER RECORRIDO COMPLETO =================
 async function verRecorrido() {
     const origen = document.getElementById("dir_origen").value.trim();
     const destino = document.getElementById("dir_destino").value.trim();
@@ -194,10 +250,8 @@ async function verRecorrido() {
         return;
     }
 
-    // Obtener puntos de paso
     let pasos = [];
     if (puntosPaso) {
-        // Si no tiene pipe, es una sola dirección
         if (!puntosPaso.includes('|')) {
             pasos = [puntosPaso];
         } else {
@@ -205,12 +259,9 @@ async function verRecorrido() {
         }
     }
 
-    // Construir array de puntos: origen + puntos de paso + destino
     let puntos = [origen];
     puntos = puntos.concat(pasos);
     puntos.push(destino);
-
-    console.log("📍 Puntos a geocodificar:", puntos);
 
     if (puntos.length < 2) {
         alert("❌ Necesita al menos origen y destino");
@@ -230,7 +281,6 @@ async function verRecorrido() {
     }
 
     try {
-        // Geocodificar todos los puntos
         const puntosGeocodificados = [];
         let errores = [];
 
@@ -270,7 +320,6 @@ async function verRecorrido() {
         initMap(primerPunto.lat, primerPunto.lon);
         limpiarMapa();
 
-        // Colores para los marcadores
         const colores = ['#0d6efd', '#fd7e14', '#28a745', '#dc3545', '#6f42c1', '#20c997', '#ffc107', '#17a2b8', '#e83e8c', '#6c757d'];
         let latLngs = [];
         let puntosInfo = [];
@@ -306,7 +355,6 @@ async function verRecorrido() {
             puntosInfo.push(`${i + 1}. ${etiqueta}: ${p.direccion}`);
         }
 
-        // Calcular ruta entre puntos consecutivos
         let distanciaTotal = 0;
         let tiempoTotal = 0;
         let tramos = [];
@@ -335,39 +383,28 @@ async function verRecorrido() {
                     }).addTo(map);
                     rutas.push(layer);
 
-                    tramos.push({
-                        desde: i,
-                        hasta: i + 1,
-                        km: km,
-                        min: min
-                    });
-                } else {
-                    console.warn(`⚠️ No se encontró ruta entre punto ${i} y ${i + 1}`);
+                    tramos.push({ desde: i, hasta: i + 1, km: km, min: min });
                 }
             } catch (error) {
                 console.error(`❌ Error calculando ruta entre punto ${i} y ${i + 1}:`, error);
             }
         }
 
-        // Ajustar mapa para mostrar todos los puntos
         if (latLngs.length > 0) {
             const bounds = L.latLngBounds(latLngs);
             map.fitBounds(bounds, { padding: [60, 60] });
         }
 
-        // Mostrar resultados en la interfaz
         document.getElementById('resultado_distancia').textContent = distanciaTotal.toFixed(2) + ' km';
         document.getElementById('resultado_tiempo').textContent = Math.round(tiempoTotal) + ' min';
         document.getElementById('distancia_recorrido').value = distanciaTotal.toFixed(2);
         document.getElementById('tiempo_recorrido').value = Math.round(tiempoTotal);
 
-        // Mostrar recuadro verde de recorrido guardado
         document.getElementById('recorridoGuardado').style.display = 'block';
         document.getElementById('recorridoDistancia').textContent = distanciaTotal.toFixed(2) + ' km';
         document.getElementById('recorridoTiempo').textContent = Math.round(tiempoTotal) + ' min';
         document.getElementById('recorridoMovil').textContent = 'Recorrido con ' + (puntosGeocodificados.length - 2) + ' paradas';
 
-        // Mostrar detalle en alert
         let mensaje = '📍 RECORRIDO COMPLETO\n';
         mensaje += '═'.repeat(40) + '\n\n';
         mensaje += puntosInfo.join('\n');
@@ -383,7 +420,6 @@ async function verRecorrido() {
 
         alert(mensaje);
 
-        // Deshabilitar botón "Guardar Recorrido"
         const btnGuardar = document.getElementById('btnGuardarRecorrido');
         if (btnGuardar) {
             btnGuardar.disabled = true;
@@ -418,8 +454,6 @@ async function guardarRecorridoSinViaje(km, minutos, origen, destino, latO, lonO
         tiempo: minutos
     };
 
-    console.log('📤 Guardando recorrido (sin viaje):', data);
-
     try {
         const response = await fetch('guardar_recorrido_sin_viaje.php', {
             method: 'POST',
@@ -428,21 +462,17 @@ async function guardarRecorridoSinViaje(km, minutos, origen, destino, latO, lonO
         });
 
         const resultado = await response.json();
-        console.log('📥 Respuesta guardar recorrido:', resultado);
 
         if (resultado.res === 'OK') {
-            console.log('✅ Recorrido guardado correctamente');
             if (resultado.id_recorrido) {
                 document.getElementById('id_recorrido_guardado').value = resultado.id_recorrido;
             }
             return true;
         } else {
-            console.error('❌ Error al guardar recorrido:', resultado.msg);
             mostrarMensaje('⚠️ ' + resultado.msg, 'error');
             return false;
         }
     } catch (error) {
-        console.error('❌ Error en guardarRecorridoSinViaje:', error);
         mostrarMensaje('⚠️ Error al guardar el recorrido', 'error');
         return false;
     }

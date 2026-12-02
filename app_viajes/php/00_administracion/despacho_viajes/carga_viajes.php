@@ -7,17 +7,26 @@ protegerPagina([0, 3]);
 // ============================================================
 function determinarEstadoViaje($fecha, $hora)
 {
-    // Si no hay fecha u hora, el viaje es Pendiente por defecto
     if (empty($fecha) || empty($hora)) {
         return 'Pendiente';
     }
 
-    $fecha_hora_completa = $fecha . ' ' . $hora;
+    // 🔥 USAMOS LA CONSTANTE QUE YA CARGA funciones.php
+    $minutos_diferidos = defined('MIN_DIFERIDO') ? MIN_DIFERIDO : 60;
+
+    // Calculamos la diferencia exacta en minutos
+    $hora_corta = substr($hora, 0, 5);
+    $fecha_hora_completa = $fecha . ' ' . $hora_corta;
+
+    date_default_timezone_set('America/Argentina/Buenos_Aires');
+
     $timestamp_seleccionado = strtotime($fecha_hora_completa);
     $timestamp_ahora = time();
 
-    // Si la fecha/hora es futura, el viaje es Diferido
-    if ($timestamp_seleccionado > $timestamp_ahora) {
+    $diferencia_minutos = ($timestamp_seleccionado - $timestamp_ahora) / 60;
+
+    // Compara si la diferencia es mayor al límite
+    if ($diferencia_minutos > $minutos_diferidos) {
         return 'Diferido';
     } else {
         return 'Pendiente';
@@ -36,10 +45,10 @@ if (isset($_POST['guardar'])) {
     $fecha = isset($_POST['fecha']) && !empty($_POST['fecha']) ? $_POST['fecha'] : date('Y-m-d');
     $hora = isset($_POST['hora']) && !empty($_POST['hora']) ? $_POST['hora'] : date('H:i');
 
-    // Determinar estado automáticamente
+    // 🔥 CALCULAMOS EL ESTADO REAL BASADO EN LA FECHA Y HORA
     $estado = determinarEstadoViaje($fecha, $hora);
 
-    // Agregar los valores al POST
+    // Forzamos el estado en el array POST para que guardarViaje lo tome
     $_POST['fecha'] = $fecha;
     $_POST['hora'] = $hora;
     $_POST['estado'] = $estado;
@@ -729,7 +738,8 @@ if ($viaje && !empty($viaje['asignado_a'])) {
                             let esSelected = (ccPreseleccionado == cc.id) ? 'selected' : '';
                             let nombre = cc.nombre || 'Sin nombre';
                             let codigo = cc.id_centro_costo ? cc.id_centro_costo + ' - ' : '';
-                            comboCC.innerHTML += '<option value="' + cc.id + '" ' + esSelected + '>' + codigo + nombre + '</option>';
+                            comboCC.innerHTML += '<option value="' + cc.id + '" ' + esSelected + '>' + codigo +
+                                nombre + '</option>';
                         });
                     } else {
                         comboCC.innerHTML = '<option value="">No hay centros de costo para esta empresa</option>';
@@ -774,7 +784,8 @@ if ($viaje && !empty($viaje['asignado_a'])) {
                         data.forEach(a => {
                             let esSelected = (autPreseleccionado == a.id) ? 'selected' : '';
                             let tel = a.celular ? ' - ' + formatearCelular(a.celular) : '';
-                            comboAut.innerHTML += '<option value="' + a.id + '" ' + esSelected + '>' + a.nombre + tel + '</option>';
+                            comboAut.innerHTML += '<option value="' + a.id + '" ' + esSelected + '>' + a
+                                .nombre + tel + '</option>';
                         });
                     } else {
                         comboAut.innerHTML = '<option value="">No hay autorizantes para esta empresa</option>';
@@ -1000,8 +1011,10 @@ if ($viaje && !empty($viaje['asignado_a'])) {
             document.getElementById('cc').addEventListener('change', function() {
                 let empresa = this.value;
                 console.log('Cambio de empresa a:', empresa);
-                document.getElementById('id_cc').innerHTML = '<option value="">Seleccione Centro de Costo</option>';
-                document.getElementById('id_autorizante').innerHTML = '<option value="">Seleccione Autorizante</option>';
+                document.getElementById('id_cc').innerHTML =
+                    '<option value="">Seleccione Centro de Costo</option>';
+                document.getElementById('id_autorizante').innerHTML =
+                    '<option value="">Seleccione Autorizante</option>';
 
                 if (empresa) {
                     cargarCentros(empresa, null);
@@ -1050,10 +1063,12 @@ if ($viaje && !empty($viaje['asignado_a'])) {
             <h3><?= $viaje ? "Editar Viaje" : "Nuevo Viaje de Cuenta Corriente"; ?></h3>
 
             <div style="text-align:left; margin-bottom:15px;">
-                <a href="carga_viajes.php" class="btn btn-primary" style="margin-right:10px; padding:8px 16px; background:#0d6efd; color:white; text-decoration:none; border-radius:4px;">
+                <a href="carga_viajes.php" class="btn btn-primary"
+                    style="margin-right:10px; padding:8px 16px; background:#0d6efd; color:white; text-decoration:none; border-radius:4px;">
                     📝 Viaje de Cta Cte
                 </a>
-                <a href="carga_viajes_efectivo.php" class="btn btn-success" style="padding:8px 16px; background:#198754; color:white; text-decoration:none; border-radius:4px;">
+                <a href="carga_viajes_efectivo.php" class="btn btn-success"
+                    style="padding:8px 16px; background:#198754; color:white; text-decoration:none; border-radius:4px;">
                     💰 Viaje Efectivo
                 </a>
             </div>
@@ -1070,7 +1085,8 @@ if ($viaje && !empty($viaje['asignado_a'])) {
                         <select name="cc" id="cc" required>
                             <option value="">-- Seleccione Empresa --</option>
                             <?php foreach ($empresas as $empresa): ?>
-                                <option value="<?= $empresa['id'] ?>" <?= (($viaje['cc'] ?? '') == $empresa['id']) ? 'selected' : '' ?>>
+                                <option value="<?= $empresa['id'] ?>"
+                                    <?= (($viaje['cc'] ?? '') == $empresa['id']) ? 'selected' : '' ?>>
                                     <?= $empresa['id_empresa'] ?> - <?= htmlspecialchars($empresa['razon_social']) ?>
                                 </option>
                             <?php endforeach; ?>
@@ -1078,7 +1094,8 @@ if ($viaje && !empty($viaje['asignado_a'])) {
                     </div>
 
                     <!-- 🔴 CENTRO DE COSTO -->
-                    <div class="form-group" id="contenedor_cc" style="display: <?= !empty($viaje['id_cc']) ? 'block' : 'none' ?>;">
+                    <div class="form-group" id="contenedor_cc"
+                        style="display: <?= !empty($viaje['id_cc']) ? 'block' : 'none' ?>;">
                         <label>📍 Centro de Costo</label>
                         <select name="id_cc" id="id_cc">
                             <?php if (!empty($viaje['id_cc'])): ?>
@@ -1090,11 +1107,13 @@ if ($viaje && !empty($viaje['asignado_a'])) {
                     </div>
 
                     <!-- 🔴 AUTORIZANTE -->
-                    <div class="form-group" id="contenedor_autorizante" style="display: <?= !empty($viaje['id_autorizante']) ? 'block' : 'none' ?>;">
+                    <div class="form-group" id="contenedor_autorizante"
+                        style="display: <?= !empty($viaje['id_autorizante']) ? 'block' : 'none' ?>;">
                         <label>👤 Autorizante</label>
                         <select name="id_autorizante" id="id_autorizante">
                             <?php if (!empty($viaje['id_autorizante'])): ?>
-                                <option value="<?= $viaje['id_autorizante'] ?>" selected>Cargando autorizante guardado...</option>
+                                <option value="<?= $viaje['id_autorizante'] ?>" selected>Cargando autorizante guardado...
+                                </option>
                             <?php else: ?>
                                 <option value="">Seleccione Autorizante</option>
                             <?php endif; ?>
@@ -1103,12 +1122,14 @@ if ($viaje && !empty($viaje['asignado_a'])) {
 
                     <div class="form-group">
                         <label>👤 Nombre del Pasajero</label>
-                        <input type="text" name="nombre_pasaj" id="nombre_pasaj" value="<?= htmlspecialchars($viaje['nombre_pasaj'] ?? '') ?>" required>
+                        <input type="text" name="nombre_pasaj" id="nombre_pasaj"
+                            value="<?= htmlspecialchars($viaje['nombre_pasaj'] ?? '') ?>" required>
                     </div>
 
                     <div class="form-group">
                         <label>📱 Celular del Pasajero</label>
-                        <input type="text" name="cel_pasaj" id="cel_pasaj" value="<?= htmlspecialchars($viaje['cel_pasaj'] ?? '') ?>" required>
+                        <input type="text" name="cel_pasaj" id="cel_pasaj"
+                            value="<?= htmlspecialchars($viaje['cel_pasaj'] ?? '') ?>" required>
                     </div>
 
                     <div class="form-group">
@@ -1124,14 +1145,17 @@ if ($viaje && !empty($viaje['asignado_a'])) {
                     <div class="form-group">
                         <label>📌 Estado / Modalidad del Viaje</label>
                         <div class="grupo-botones-estado">
-                            <button type="button" id="btn_inmediato" class="btn-switch" onclick="seleccionarEstado('Pendiente')">
+                            <button type="button" id="btn_inmediato" class="btn-switch"
+                                onclick="seleccionarEstado('Pendiente')">
                                 ⚡ Pendiente
                             </button>
-                            <button type="button" id="btn_diferido" class="btn-switch" onclick="seleccionarEstado('Diferido')">
+                            <button type="button" id="btn_diferido" class="btn-switch"
+                                onclick="seleccionarEstado('Diferido')">
                                 📅 Diferido
                             </button>
                         </div>
-                        <input type="hidden" name="estado" id="estado_oculto" value="<?= $viaje['estado'] ?? 'Pendiente' ?>">
+                        <input type="hidden" name="estado" id="estado_oculto"
+                            value="<?= $viaje['estado'] ?? 'Pendiente' ?>">
                     </div>
 
                 </div>
@@ -1145,12 +1169,17 @@ if ($viaje && !empty($viaje['asignado_a'])) {
                     <div class="form-group">
                         <label>📍 Origen</label>
                         <div class="input-mapa">
-                            <input type="text" id="dir_origen" name="direccion_origen" value="<?= htmlspecialchars($viaje['direccion_origen'] ?? '') ?>" onkeyup="autocomplete(this)" required>
-                            <button type="button" class="btn-map btn-origen" onclick="verMapa('dir_origen')">📍 ORIGEN</button>
+                            <input type="text" id="dir_origen" name="direccion_origen"
+                                value="<?= htmlspecialchars($viaje['direccion_origen'] ?? '') ?>"
+                                onkeyup="autocomplete(this)" required>
+                            <button type="button" class="btn-map btn-origen" onclick="verMapa('dir_origen')">📍
+                                ORIGEN</button>
                         </div>
                         <div id="dir_origen_list" class="autocomplete-box"></div>
-                        <input type="hidden" name="origen_lat" id="dir_origen_lat" value="<?= $viaje['origen_lat'] ?? '' ?>">
-                        <input type="hidden" name="origen_lng" id="dir_origen_lng" value="<?= $viaje['origen_lng'] ?? '' ?>">
+                        <input type="hidden" name="origen_lat" id="dir_origen_lat"
+                            value="<?= $viaje['origen_lat'] ?? '' ?>">
+                        <input type="hidden" name="origen_lng" id="dir_origen_lng"
+                            value="<?= $viaje['origen_lng'] ?? '' ?>">
                     </div>
                     <!-- --------------------------------------------------------------------------------------------- -->
                     <!-- ===== PUNTOS DE PASO ===== -->
@@ -1161,25 +1190,33 @@ if ($viaje && !empty($viaje['asignado_a'])) {
                                 value="<?= htmlspecialchars($viaje['puntos_paso'] ?? '') ?>"
                                 placeholder="Ej: Av. Libertador 1234, CABA | Av. Santa Fe 5678, CABA"
                                 onkeyup="autocomplete(this)">
-                            <button type="button" class="btn-map btn-recorrido" onclick="verRecorridoConParadas()">🔄 CON PARADAS</button>
+                            <button type="button" class="btn-map btn-recorrido" onclick="verRecorridoConParadas()">🔄
+                                CON PARADAS</button>
                         </div>
                         <div id="puntos_paso_list" class="autocomplete-box"></div>
-                        <small>Separar cada punto con el caracter | (pipe). Ej: Dirección 1 | Dirección 2 | Dirección 3</small>
+                        <small>Separar cada punto con el caracter | (pipe). Ej: Dirección 1 | Dirección 2 | Dirección
+                            3</small>
                     </div>
                     <!-- ---------------------------------------------------------------------------------------------  -->
 
                     <div class="form-group">
                         <label>📍 Destino</label>
                         <div class="input-mapa">
-                            <input type="text" id="dir_destino" name="direccion_destino" value="<?= htmlspecialchars($viaje['direccion_destino'] ?? '') ?>" onkeyup="autocomplete(this)">
+                            <input type="text" id="dir_destino" name="direccion_destino"
+                                value="<?= htmlspecialchars($viaje['direccion_destino'] ?? '') ?>"
+                                onkeyup="autocomplete(this)">
                             <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                                <button type="button" class="btn-map btn-destino" onclick="verMapa('dir_destino')">🟢 DESTINO</button>
-                                <button type="button" class="btn-map btn-recorrido" onclick="verRecorrido()">➡️ RECORRIDO</button>
+                                <button type="button" class="btn-map btn-destino" onclick="verMapa('dir_destino')">🟢
+                                    DESTINO</button>
+                                <button type="button" class="btn-map btn-recorrido" onclick="verRecorrido()">➡️
+                                    RECORRIDO</button>
                             </div>
                         </div>
                         <div id="dir_destino_list" class="autocomplete-box"></div>
-                        <input type="hidden" name="destino_lat" id="dir_destino_lat" value="<?= $viaje['destino_lat'] ?? '' ?>">
-                        <input type="hidden" name="destino_lng" id="dir_destino_lng" value="<?= $viaje['destino_lng'] ?? '' ?>">
+                        <input type="hidden" name="destino_lat" id="dir_destino_lat"
+                            value="<?= $viaje['destino_lat'] ?? '' ?>">
+                        <input type="hidden" name="destino_lng" id="dir_destino_lng"
+                            value="<?= $viaje['destino_lng'] ?? '' ?>">
                     </div>
 
                     <!-- RESULTADO DEL RECORRIDO (DISTANCIA Y TIEMPO) -->
@@ -1201,12 +1238,14 @@ if ($viaje && !empty($viaje['asignado_a'])) {
                     </div>
 
                     <!-- CAMPOS OCULTOS PARA GUARDAR DISTANCIA Y TIEMPO -->
-                    <input type="hidden" name="distancia" id="distancia_recorrido" value="<?= $viaje['distancia'] ?? '' ?>">
+                    <input type="hidden" name="distancia" id="distancia_recorrido"
+                        value="<?= $viaje['distancia'] ?? '' ?>">
                     <input type="hidden" name="tiempo" id="tiempo_recorrido" value="<?= $viaje['tiempo'] ?? '' ?>">
 
                     <!-- BOTÓN GUARDAR RECORRIDO -->
                     <div class="form-group">
-                        <button type="button" id="btnGuardarRecorrido" class="btn-guardar-recorrido" onclick="guardarRecorrido()" disabled>
+                        <button type="button" id="btnGuardarRecorrido" class="btn-guardar-recorrido"
+                            onclick="guardarRecorrido()" disabled>
                             💾 Guardar Recorrido
                         </button>
                         <div id="mensajeRecorrido" class="mensaje-recorrido"></div>
@@ -1236,13 +1275,15 @@ if ($viaje && !empty($viaje['asignado_a'])) {
 
                     <div class="fecha-hora" id="contenedor_fecha_hora">
                         <input type="date" name="fecha" id="fecha" value="<?= $viaje['fecha'] ?? date('Y-m-d') ?>">
-                        <input type="time" name="hora" id="hora" value="<?= isset($viaje['hora']) ? substr($viaje['hora'], 0, 5) : date('H:i') ?>">
+                        <input type="time" name="hora" id="hora"
+                            value="<?= isset($viaje['hora']) ? substr($viaje['hora'], 0, 5) : date('H:i') ?>">
                     </div>
 
                     <div class="form-group">
                         <label>🚗 Categoría de Móvil</label>
                         <div class="grid-categorias">
-                            <div class="tarjeta-categoria" data-categoria="REMIS" onclick="seleccionarCategoria('REMIS')">
+                            <div class="tarjeta-categoria" data-categoria="REMIS"
+                                onclick="seleccionarCategoria('REMIS')">
                                 <img src="../../../img/sedan.png" alt="Sedán" onerror="this.style.display='none'">
                                 <span>Sedán</span>
                             </div>
@@ -1257,13 +1298,16 @@ if ($viaje && !empty($viaje['asignado_a'])) {
                                 <span>Van</span>
                             </div>
 
-                            <div class="tarjeta-categoria" data-categoria="UTILITARIO" onclick="seleccionarCategoria('UTILITARIO')">
-                                <img src="../../../img/utilitario.png" alt="Utilitario" onerror="this.style.display='none'">
+                            <div class="tarjeta-categoria" data-categoria="UTILITARIO"
+                                onclick="seleccionarCategoria('UTILITARIO')">
+                                <img src="../../../img/utilitario.png" alt="Utilitario"
+                                    onerror="this.style.display='none'">
                                 <span>Utilitario</span>
                             </div>
                         </div>
 
-                        <input type="hidden" name="categoria_movil" id="categoria_movil_oculto" value="<?= $viaje['categoria_movil'] ?? '' ?>" required>
+                        <input type="hidden" name="categoria_movil" id="categoria_movil_oculto"
+                            value="<?= $viaje['categoria_movil'] ?? '' ?>" required>
                     </div>
 
                     <div class="form-full acciones-form">
@@ -1279,16 +1323,20 @@ if ($viaje && !empty($viaje['asignado_a'])) {
     </div>
 
     <!-- MODAL MAPA -->
-    <div id="mapModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;">
-        <div style="width:85%;height:85%;margin:3% auto;background:white;padding:15px;border-radius:10px;box-shadow:0 5px 30px rgba(0,0,0,0.5);">
+    <div id="mapModal"
+        style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;">
+        <div
+            style="width:85%;height:85%;margin:3% auto;background:white;padding:15px;border-radius:10px;box-shadow:0 5px 30px rgba(0,0,0,0.5);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <h3 style="margin:0;">🗺️ Mapa</h3>
-                <button onclick="cerrarMapa()" style="padding:8px 20px; background:#dc3545; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">Cerrar</button>
+                <button onclick="cerrarMapa()"
+                    style="padding:8px 20px; background:#dc3545; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">Cerrar</button>
             </div>
             <div id="map" style="width:100%;height:90%;border-radius:5px;"></div>
         </div>
     </div>
 
+    <script src="carga_viajes.js" defer></script>
 </body>
 
 </html>

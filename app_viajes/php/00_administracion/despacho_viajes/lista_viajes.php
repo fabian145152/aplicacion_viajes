@@ -2,21 +2,26 @@
 include_once "../../../funciones/funciones.php";
 
 // ===== CARGAR CONFIGURACIÓN DE TIEMPOS (SOLO LECTURA, NO MOSTRAR) =====
+// ===== CARGAR CONFIGURACIÓN DE TIEMPOS =====
+// ===== CARGAR CONFIGURACIÓN DE TIEMPOS =====
 $config_file = __DIR__ . '/../seteos/min_diferido_config.php';
+
 if (file_exists($config_file)) {
-    include_once $config_file;
+    // Leemos el contenido del archivo directamente
+    $contenido = file_get_contents($config_file);
+
+    // Buscamos el valor de MIN_DIFERIDO
+    if (preg_match("/define\('MIN_DIFERIDO',\s*(\d+)\)/", $contenido, $matches)) {
+        $minutos_cargados = (int)$matches[1];
+    } else {
+        $minutos_cargados = 60; // Si no lo encuentra, 60 por defecto
+    }
+} else {
+    $minutos_cargados = 60;
 }
 
-// Definir valores por defecto si no existen (SOLO PARA USO INTERNO)
-if (!defined('MIN_DIFERIDO')) {
-    define('MIN_DIFERIDO', 60);
-}
-if (!defined('TIEMPO_AIR')) {
-    define('TIEMPO_AIR', 30);
-}
-
-protegerPagina([0, 3]);
-
+// 🔥 MOSTRAMOS EL VALOR REAL LEÍDO DEL ARCHIVO
+echo "Configuración de tiempos cargada: MIN_DIFERIDO = " . $minutos_cargados . " minutos<br>";
 // ===== EJECUTAR ACTUALIZACIÓN DE VIAJES DIFERIDOS (SIN MOSTRAR NADA) =====
 // La función ya está definida en funciones.php
 $viajes_actualizados = actualizarDiferidosAPendientes();
